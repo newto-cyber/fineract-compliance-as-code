@@ -1,0 +1,66 @@
+{
+  "generated_at_utc": "2026-11-30T18:17:52.3023708Z",
+  "results": {
+    "filename": "/project/deploy/docker-compose.yml",
+    "namespace": "main",
+    "successes": 1,
+    "warnings": [
+      {
+        "msg": "CBSL-ENC-02: Service 'fineract' JDBC URL does not enforce SSL (sslmode=require/verify-full)",
+        "metadata": {
+          "query": "data.main.warn"
+        }
+      },
+      {
+        "msg": "CBSL-ENC-02: Volume 'fineract-db-data' has no explicit encryption driver_opts; verify host-level disk/TDE encryption",
+        "metadata": {
+          "query": "data.main.warn"
+        }
+      }
+    ],
+    "failures": [
+      {
+        "msg": "CBSL-INF-01: Service 'fineract' does not specify a non-root 'user'",
+        "metadata": {
+          "query": "data.main.deny"
+        }
+      },
+      {
+        "msg": "CBSL-INF-01: Service 'fineract-db' does not specify a non-root 'user'",
+        "metadata": {
+          "query": "data.main.deny"
+        }
+      },
+      {
+        "msg": "CBSL-INF-02: Service 'fineract-db' exposes database port 5432 (5432:5432)",
+        "metadata": {
+          "query": "data.main.deny"
+        }
+      },
+      {
+        "msg": "CBSL-INF-03: Service 'fineract' uses an unpinned or ':latest' image (apache/fineract:latest)",
+        "metadata": {
+          "query": "data.main.deny"
+        }
+      },
+      {
+        "msg": "CBSL-SEC-01: Service 'fineract' env 'FINERACT_DEFAULT_TENANTDB_PWD' uses a hard-coded secret or insecure default fallback",
+        "metadata": {
+          "query": "data.main.deny"
+        }
+      },
+      {
+        "msg": "CBSL-SEC-01: Service 'fineract' env 'FINERACT_HIKARI_PASSWORD' uses a hard-coded secret or insecure default fallback",
+        "metadata": {
+          "query": "data.main.deny"
+        }
+      },
+      {
+        "msg": "CBSL-SEC-01: Service 'fineract-db' env 'POSTGRES_PASSWORD' uses a hard-coded secret or insecure default fallback",
+        "metadata": {
+          "query": "data.main.deny"
+        }
+      }
+    ]
+  }
+}
