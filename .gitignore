@@ -4,11 +4,11 @@
 !.env.example
 
 # Generated compliance & audit reports
-reports/*.json
-reports/*.xml
-reports/*.sarif
-reports/*.html
-reports/*.txt
+#reports/*.json
+#reports/*.xml
+#reports/*.sarif
+#reports/*.html
+#reports/*.txt
 
 # Python & pytest
 __pycache__/
