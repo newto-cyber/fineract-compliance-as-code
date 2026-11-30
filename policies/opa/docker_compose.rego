@@ -6,44 +6,43 @@ import rego.v1
 # Helpers
 # ---------------------------------------------------------------------------
 
-port_tokens(port) contains token if {
+port_tokens(port) := tokens if {
 	is_string(port)
 	without_proto := split(port, "/")[0]
-	some part in split(without_proto, ":")
-	token := trim_space(part)
+	tokens := {trim_space(part) | some part in split(without_proto, ":")}
 }
 
-port_tokens(port) contains token if {
+port_tokens(port) := {sprintf("%d", [port])} if {
 	is_number(port)
-	token := sprintf("%d", [port])
 }
 
-port_tokens(port) contains token if {
+port_tokens(port) := tokens if {
 	is_object(port)
-	some key in ["published", "target"]
-	val := object.get(port, key, null)
-	val != null
-	token := trim_space(sprintf("%v", [val]))
+	tokens := {trim_space(sprintf("%v", [val])) |
+		some key in ["published", "target"]
+		val := object.get(port, key, null)
+		val != null
+	}
 }
 
-env_pairs(service) contains [key, val] if {
+env_pairs(service) := pairs if {
 	env := object.get(service, "environment", null)
 	is_object(env)
-	some k, v in env
-	v != null
-	key := trim_space(k)
-	val := trim_space(sprintf("%v", [v]))
+	pairs := {[trim_space(k), trim_space(sprintf("%v", [v]))] |
+		some k, v in env
+		v != null
+	}
 }
 
-env_pairs(service) contains [key, val] if {
+env_pairs(service) := pairs if {
 	env := object.get(service, "environment", null)
 	is_array(env)
-	some item in env
-	is_string(item)
-	contains(item, "=")
-	parts := split(item, "=")
-	key := trim_space(parts[0])
-	val := trim_space(concat("=", array.slice(parts, 1, count(parts))))
+	pairs := {[trim_space(parts[0]), trim_space(concat("=", array.slice(parts, 1, count(parts))))] |
+		some item in env
+		is_string(item)
+		contains(item, "=")
+		parts := split(item, "=")
+	}
 }
 
 is_sensitive_key(key) if {
