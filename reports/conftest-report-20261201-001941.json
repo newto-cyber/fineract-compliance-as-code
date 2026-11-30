@@ -1,0 +1,22 @@
+{
+  "generated_at_utc": "2026-11-30T18:49:41.0000000Z",
+  "results": {
+    "filename": "/project/deploy/docker-compose.yml",
+    "namespace": "main",
+    "successes": 8,
+    "warnings": [
+      {
+        "msg": "CBSL-ENC-02: Service 'fineract' JDBC URL does not enforce SSL (sslmode=require/verify-full)",
+        "metadata": {
+          "query": "data.main.warn"
+        }
+      },
+      {
+        "msg": "CBSL-ENC-02: Volume 'fineract-db-data' has no explicit encryption driver_opts; verify host-level disk/TDE encryption",
+        "metadata": {
+          "query": "data.main.warn"
+        }
+      }
+    ]
+  }
+}
