@@ -1,0 +1,26 @@
+# Environment & secrets (CBSL-SEC-01)
+.env
+.env.*
+!.env.example
+
+# Generated compliance & audit reports
+reports/*.json
+reports/*.xml
+reports/*.sarif
+reports/*.html
+reports/*.txt
+
+# Python & pytest
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
