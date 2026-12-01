@@ -1,7 +1,7 @@
 # CBSL API Compliance Test Report
 
-- **Generated (UTC):** `2026-12-01T16:59:13.223100+05:30`
-- **Total:** 13 | **Passed:** 10 | **Failed:** 3 | **Errors:** 0 | **Skipped:** 0
+- **Generated (UTC):** `2026-12-01T17:23:42.269962+05:30`
+- **Total:** 13 | **Passed:** 13 | **Failed:** 0 | **Errors:** 0 | **Skipped:** 0
 
 | Status | Test Case | Details |
 |---|---|---|
@@ -15,6 +15,6 @@
 | PASS | `test_cbsl_ac_01_unauthenticated_requests_denied[/glaccounts]` | Compliant |
 | PASS | `test_cbsl_ac_01_unauthenticated_requests_denied[/audits]` | Compliant |
 | PASS | `test_cbsl_ac_01_invalid_credentials_denied` | Compliant |
-| FAIL | `test_cbsl_ac_02_default_credentials_disabled` | AssertionError: CBSL-AC-02 violation: default superuser credentials 'mifos:password' are still active |
-| FAIL | `test_cbsl_ac_02_superuser_count_bounded` | AssertionError: CBSL-AC-02 violation: 2 users hold 'Super user' role (max allowed: 1): ['interopUser', 'mifos'] |
-| FAIL | `test_cbsl_log_01_audit_trail_records_accountability_fields` | AssertionError: CBSL-LOG-01 violation: no audit records found in /audits after executing a write command |
+| PASS | `test_cbsl_ac_02_default_credentials_disabled` | Compliant |
+| PASS | `test_cbsl_ac_02_superuser_count_bounded` | Compliant |
+| PASS | `test_cbsl_log_01_audit_trail_records_accountability_fields` | Compliant |

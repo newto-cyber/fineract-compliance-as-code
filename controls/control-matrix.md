@@ -10,10 +10,10 @@
 
 | Control ID | CBSL Ref | Control | Enforcement | Status |
 |---|---|---|---|---|
-| `CBSL-AC-01` | 5.2.1, 5.2.2 | Deny unauthenticated API access | Blocking CI Gate | Planned |
-| `CBSL-AC-02` | 5.2.3 | Least-privilege roles & no default credentials | Blocking CI Gate | Planned |
-| `CBSL-LOG-01` | 5.3.1, 5.3.5 | Audit logging enabled for non-repudiation | Blocking CI Gate | Planned |
-| `CBSL-ENC-01` | 5.5.1(ii)(b) | Enforce TLS 1.2/1.3 & reject cleartext HTTP | Blocking CI Gate | Partial (OPA Done) |
+| `CBSL-AC-01` | 5.2.1, 5.2.2 | Deny unauthenticated API access | Blocking CI Gate | Implemented |
+| `CBSL-AC-02` | 5.2.3 | Least-privilege roles & no default credentials | Blocking CI Gate | Implemented |
+| `CBSL-LOG-01` | 5.3.1, 5.3.5 | Audit logging enabled for non-repudiation | Blocking CI Gate | Implemented |
+| `CBSL-ENC-01` | 5.5.1(ii)(b) | Enforce TLS 1.2/1.3 & reject cleartext HTTP | Blocking CI Gate | Implemented |
 | `CBSL-ENC-02` | 5.5.1(ii)(a) | Data-at-rest & DB SSL configuration | Advisory (Infra-Dependent) | Implemented |
 | `CBSL-SEC-01` | 5.2, 5.5 | No hard-coded secrets in repo or manifests | Blocking CI Gate | Partial (OPA Done) |
 | `CBSL-INF-01` | 5.8.1(ii)(c) | Containers must not run as `root` | Blocking CI Gate | Implemented |

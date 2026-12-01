@@ -96,17 +96,11 @@ The `.github/workflows/compliance.yml` pipeline automates compliance verificatio
 
 ### Completed
 - [x] Populate `controls/control-matrix.md` with CBSL Directions No. 16 of 2021 (as amended by No. 05 of 2023) mappings.
-- [x] Add and harden `deploy/docker-compose.yml` (`deploy/init-db.sql`, `deploy/.env.example`) for the Fineract target environment.
+- [x] Add and harden `deploy/docker-compose.yml` (`deploy/init-db.sql`, `deploy/.env.example`, `deploy/harden-fineract.py`) for the Fineract target environment.
 - [x] Implement OPA/Rego policies in `policies/opa/docker_compose.rego` (`CBSL-ENC-01`, `CBSL-ENC-02`, `CBSL-SEC-01`, `CBSL-INF-01..03`) and verify via Conftest.
+- [x] Implement & pass `tests/api/` (`pytest`) CBSL compliance suite (`CBSL-AC-01`, `CBSL-AC-02`, `CBSL-LOG-01`, `CBSL-ENC-01`) with timestamped XML and Markdown reports.
 
 ### Remaining Work
-- [ ] **Runtime & API Compliance Tests (`tests/api/`):**
-  - [ ] Add `requirements.txt` / `pytest` configuration.
-  - [ ] `CBSL-AC-01`: Verify unauthenticated requests to `/fineract-provider/api/v1/*` are rejected (`401`).
-  - [ ] `CBSL-AC-02`: Check for active default credentials (`mifos:password`) and verify privileged role separation.
-  - [ ] `CBSL-LOG-01`: Verify user/admin actions are recorded in Fineract's audit trail (`/audits`) for non-repudiation.
-  - [ ] `CBSL-ENC-01`: Verify TLS 1.2/1.3 handshake on port `8443` and confirm cleartext HTTP is unreachable.
-  - [ ] Generate timestamped / JUnit audit evidence (`reports/pytest-results.xml`).
 - [ ] **Secret & Vulnerability Scanning (`CBSL-SEC-01`, `CBSL-VUL-01`):**
   - [ ] Run Gitleaks secret scan across repository and generate `reports/gitleaks-report.json`.
   - [ ] Run Trivy config and image vulnerability scan against `deploy/` and `apache/fineract` (`reports/trivy-report.sarif`).
