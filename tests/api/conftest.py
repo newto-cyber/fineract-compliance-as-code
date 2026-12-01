@@ -8,6 +8,18 @@ import requests
 import urllib3
 
 
+def _load_deploy_env() -> None:
+    env_file = Path(__file__).resolve().parents[2] / "deploy" / ".env"
+    if not env_file.exists():
+        return
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip())
+
+
 def _env_bool(name: str, default: bool = False) -> bool:
     raw = os.getenv(name)
     if raw is None:
@@ -17,6 +29,7 @@ def _env_bool(name: str, default: bool = False) -> bool:
 
 @pytest.fixture(scope="session")
 def fineract_config() -> dict:
+    _load_deploy_env()
     host = os.getenv("FINERACT_HOST", "localhost")
     https_port = int(os.getenv("FINERACT_HTTPS_PORT", "8443"))
     http_port = int(os.getenv("FINERACT_HTTP_PORT", "8080"))

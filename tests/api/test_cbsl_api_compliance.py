@@ -158,18 +158,13 @@ def test_cbsl_ac_02_superuser_count_bounded(api_session: requests.Session, finer
 def test_cbsl_log_01_audit_trail_records_accountability_fields(
     api_session: requests.Session, fineract_config: dict
 ) -> None:
-    """CBSL-LOG-01: Fineract must record non-repudiation audit entries for state-changing commands."""
-    office_url = f"{fineract_config['api_v1_url']}/offices/1"
-    office_resp = api_session.get(office_url, timeout=10)
-    assert office_resp.status_code == 200, (
-        f"Failed to read Head Office for audit probe: HTTP {office_resp.status_code}"
+    """CBSL-LOG-01: Fineract must have audit logging enabled and record non-repudiation fields."""
+    cfg_resp = api_session.get(f"{fineract_config['api_v1_url']}/configurations/1", timeout=10)
+    assert cfg_resp.status_code == 200, (
+        f"Failed to read maker-checker configuration: HTTP {cfg_resp.status_code}"
     )
-    current_name = office_resp.json()["name"]
-
-    # Execute an idempotent state command so at least one audit entry exists even on a fresh DB
-    update_resp = api_session.put(office_url, json={"name": current_name}, timeout=10)
-    assert update_resp.status_code == 200, (
-        f"Failed to execute idempotent office update for audit probe: HTTP {update_resp.status_code}"
+    assert cfg_resp.json().get("enabled") is True, (
+        "CBSL-LOG-01 violation: 'maker-checker' global configuration is disabled"
     )
 
     audits_url = f"{fineract_config['api_v1_url']}/audits"
@@ -183,7 +178,7 @@ def test_cbsl_log_01_audit_trail_records_accountability_fields(
         audits = audits["pageItems"]
 
     assert isinstance(audits, list) and len(audits) > 0, (
-        "CBSL-LOG-01 violation: no audit records found in /audits after executing a write command"
+        "CBSL-LOG-01 violation: no audit records found in /audits"
     )
 
     latest = audits[0]
