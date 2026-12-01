@@ -13,12 +13,12 @@
 | `CBSL-AC-01` | 5.2.1, 5.2.2 | Deny unauthenticated API access | Blocking CI Gate | Planned |
 | `CBSL-AC-02` | 5.2.3 | Least-privilege roles & no default credentials | Blocking CI Gate | Planned |
 | `CBSL-LOG-01` | 5.3.1, 5.3.5 | Audit logging enabled for non-repudiation | Blocking CI Gate | Planned |
-| `CBSL-ENC-01` | 5.5.1(ii)(b) | Enforce TLS 1.2/1.3 & reject cleartext HTTP | Blocking CI Gate | Planned |
-| `CBSL-ENC-02` | 5.5.1(ii)(a) | Data-at-rest & DB SSL configuration | Advisory (Infra-Dependent) | Planned |
-| `CBSL-SEC-01` | 5.2, 5.5 | No hard-coded secrets in repo or manifests | Blocking CI Gate | Planned |
-| `CBSL-INF-01` | 5.8.1(ii)(c) | Containers must not run as `root` | Blocking CI Gate | Planned |
-| `CBSL-INF-02` | 5.8.1(ii)(c) | Database port (`5432`) not exposed publicly | Blocking CI Gate | Planned |
-| `CBSL-INF-03` | 5.8.1(ii)(c) | Pinned container image tags (no `:latest`) | Blocking CI Gate | Planned |
+| `CBSL-ENC-01` | 5.5.1(ii)(b) | Enforce TLS 1.2/1.3 & reject cleartext HTTP | Blocking CI Gate | Partial (OPA Done) |
+| `CBSL-ENC-02` | 5.5.1(ii)(a) | Data-at-rest & DB SSL configuration | Advisory (Infra-Dependent) | Implemented |
+| `CBSL-SEC-01` | 5.2, 5.5 | No hard-coded secrets in repo or manifests | Blocking CI Gate | Partial (OPA Done) |
+| `CBSL-INF-01` | 5.8.1(ii)(c) | Containers must not run as `root` | Blocking CI Gate | Implemented |
+| `CBSL-INF-02` | 5.8.1(ii)(c) | Database port (`5432`) not exposed publicly | Blocking CI Gate | Implemented |
+| `CBSL-INF-03` | 5.8.1(ii)(c) | Pinned container image tags (no `:latest`) | Blocking CI Gate | Implemented |
 | `CBSL-VUL-01` | 5.8.1(ii)(d), 5.8.2 | Container & config vulnerability scans | Blocking CI Gate (Critical/High) | Planned |
 
 <details>
