@@ -1,4 +1,7 @@
-"""Generate timestamped audit copies and Markdown summaries for Gitleaks, Trivy, and SBOMs."""
+"""Generate timestamped audit copies and Markdown summaries for Conftest, Gitleaks, Trivy, and SBOMs.
+
+Usage: python scripts/generate_scan_summaries.py [all|conftest|gitleaks|trivy|sbom]
+"""
 
 import json
 import shutil
@@ -11,6 +14,56 @@ from pathlib import Path
 def _utc_now() -> tuple[str, str]:
     now = datetime.now(timezone.utc)
     return now.strftime("%Y-%m-%dT%H:%M:%SZ"), now.strftime("%Y%m%d-%H%M%SZ")
+
+
+def summarize_conftest(reports_dir: Path, iso_ts: str, file_ts: str) -> None:
+    conftest_dir = reports_dir / "conftest"
+    conftest_dir.mkdir(parents=True, exist_ok=True)
+    raw_path = conftest_dir / "conftest-raw.json"
+    if not raw_path.exists():
+        return
+
+    raw = json.loads(raw_path.read_text(encoding="utf-8") or "[]")
+    results = raw if isinstance(raw, list) else [raw]
+
+    wrapped = {"generated_at_utc": iso_ts, "results": results}
+    formatted_json = json.dumps(wrapped, indent=2) + "\n"
+    (conftest_dir / "conftest-report.json").write_text(formatted_json, encoding="utf-8")
+    (conftest_dir / f"conftest-report-{file_ts}.json").write_text(formatted_json, encoding="utf-8")
+    raw_path.unlink()
+
+    successes = 0
+    rows: list[tuple[str, str, str]] = []
+    for result in results:
+        fname = str(result.get("filename", "-")).replace("/project/", "")
+        successes += int(result.get("successes", 0))
+        for item in result.get("failures") or []:
+            rows.append(("FAIL", fname, str(item.get("msg", ""))))
+        for item in result.get("warnings") or []:
+            rows.append(("WARN", fname, str(item.get("msg", ""))))
+
+    fail_count = sum(1 for r in rows if r[0] == "FAIL")
+    warn_count = sum(1 for r in rows if r[0] == "WARN")
+    status = "PASS" if fail_count == 0 else "FAIL"
+
+    lines = [
+        "# CBSL IaC Policy Report (OPA/Conftest)",
+        "",
+        "- **Controls:** `CBSL-ENC-01`, `CBSL-ENC-02`, `CBSL-SEC-01`, `CBSL-INF-01..03`",
+        f"- **Generated (UTC):** `{iso_ts}`",
+        f"- **Overall Status:** **{status}** | Passed: {successes} | Failed: {fail_count} | Warnings: {warn_count}",
+        "",
+        "| Result | File | Message |",
+        "|---|---|---|",
+    ]
+    if not rows:
+        lines.append("| PASS | `deploy/docker-compose.yml` | All policies passed |")
+    for result_type, fname, msg in rows:
+        lines.append(f"| {result_type} | `{fname}` | {msg.replace('|', chr(92) + '|')} |")
+
+    md = "\n".join(lines) + "\n"
+    (conftest_dir / "conftest-summary.md").write_text(md, encoding="utf-8")
+    (conftest_dir / f"conftest-summary-{file_ts}.md").write_text(md, encoding="utf-8")
 
 
 def summarize_gitleaks(reports_dir: Path, iso_ts: str, file_ts: str) -> None:
@@ -255,6 +308,8 @@ def main() -> int:
     target = sys.argv[1] if len(sys.argv) > 1 else "all"
     iso_ts, file_ts = _utc_now()
 
+    if target in ("all", "conftest"):
+        summarize_conftest(reports_dir, iso_ts, file_ts)
     if target in ("all", "gitleaks"):
         summarize_gitleaks(reports_dir, iso_ts, file_ts)
     if target in ("all", "trivy"):
