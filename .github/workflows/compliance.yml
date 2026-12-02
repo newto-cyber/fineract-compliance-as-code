@@ -1,0 +1,450 @@
+# CBSL Continuous Compliance Pipeline for Apache Fineract
+# Baseline: CBSL Banking Act Directions No. 16 of 2021 (as amended by No. 05 of 2023)
+# Control mapping: controls/control-matrix.md
+
+name: CBSL Continuous Compliance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly on Sunday at 20:30 UTC (Monday 02:00 Asia/Colombo). Exceeds the CBSL 5.8.2 quarterly VA cadence.
+    - cron: "30 20 * * 0"
+  workflow_dispatch:
+    inputs:
+      fineract_image:
+        description: "Optional Fineract image to assess (e.g. apache/fineract:1.11.0). Empty = image pinned in deploy/docker-compose.yml"
+        required: false
+        default: ""
+  repository_dispatch:
+    # Trigger from the Fineract release pipeline with client_payload: {"fineract_image": "apache/fineract:<tag>"}
+    types: [fineract-release]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cbsl-compliance-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Pin these to digests for production assurance (CBSL-INF-03 applies to tooling too).
+  CONFTEST_IMAGE: openpolicyagent/conftest:latest
+  GITLEAKS_IMAGE: zricethezav/gitleaks:latest
+  TRIVY_IMAGE: aquasec/trivy:latest
+  PYTHON_VERSION: "3.13"
+  ARTIFACT_RETENTION_DAYS: 90
+
+jobs:
+  # -------------------------------------------------------------------------
+  # Resolve which Fineract / Postgres images this run assesses
+  # -------------------------------------------------------------------------
+  prepare:
+    name: Resolve assessment targets
+    runs-on: ubuntu-latest
+    outputs:
+      fineract_image: ${{ steps.resolve.outputs.fineract_image }}
+      postgres_image: ${{ steps.resolve.outputs.postgres_image }}
+      image_overridden: ${{ steps.resolve.outputs.image_overridden }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve images
+        id: resolve
+        env:
+          REQUESTED_IMAGE: ${{ github.event.inputs.fineract_image || github.event.client_payload.fineract_image || '' }}
+        run: |
+          set -euo pipefail
+          pinned_fineract=$(grep -oE 'apache/fineract[^[:space:]"]*' deploy/docker-compose.yml | head -n1)
+          postgres_image=$(grep -oE 'postgres:[^[:space:]"]*' deploy/docker-compose.yml | head -n1)
+
+          fineract_image="$pinned_fineract"
+          overridden=false
+          if [ -n "$REQUESTED_IMAGE" ]; then
+            if ! printf '%s' "$REQUESTED_IMAGE" | grep -qE '^[a-z0-9./_-]+(:[A-Za-z0-9._-]+)?(@sha256:[a-f0-9]{64})?$'; then
+              echo "::error::Invalid image reference: $REQUESTED_IMAGE"
+              exit 1
+            fi
+            fineract_image="$REQUESTED_IMAGE"
+            overridden=true
+          fi
+
+          {
+            echo "fineract_image=$fineract_image"
+            echo "postgres_image=$postgres_image"
+            echo "image_overridden=$overridden"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Assessment Targets"
+            echo "| Component | Image |"
+            echo "|---|---|"
+            echo "| Fineract | \`$fineract_image\` |"
+            echo "| Database | \`$postgres_image\` |"
+            echo "| Overridden | \`$overridden\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # -------------------------------------------------------------------------
+  # CBSL-ENC-01, CBSL-ENC-02, CBSL-SEC-01, CBSL-INF-01..03
+  # -------------------------------------------------------------------------
+  policy-as-code:
+    name: IaC policy gate (OPA/Conftest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Evaluate Rego policies against deploy/docker-compose.yml
+        run: |
+          set +e
+          mkdir -p reports/conftest
+          rm -f reports/conftest/*
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$PWD:/project" -w /project "$CONFTEST_IMAGE" \
+            test deploy/docker-compose.yml -p policies/opa/ -o json \
+            > reports/conftest/conftest-raw.json
+          rc=$?
+          python3 scripts/generate_scan_summaries.py conftest || rc=1
+          cat reports/conftest/conftest-summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+          exit $rc
+
+      - name: Upload Conftest evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cbsl-conftest-${{ github.run_number }}
+          path: reports/conftest/
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+
+  # -------------------------------------------------------------------------
+  # CBSL-SEC-01: No hard-coded secrets across full Git history
+  # -------------------------------------------------------------------------
+  secret-scan:
+    name: Secret scan gate (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan Git history for secrets
+        run: |
+          set +e
+          mkdir -p reports/gitleaks
+          rm -f reports/gitleaks/*
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$PWD:/project" "$GITLEAKS_IMAGE" \
+            git /project --redact --exit-code 1 \
+            --report-format json --report-path /project/reports/gitleaks/gitleaks-report.json
+          rc=$?
+          python3 scripts/generate_scan_summaries.py gitleaks || rc=1
+          cat reports/gitleaks/gitleaks-summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+          exit $rc
+
+      - name: Upload Gitleaks evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cbsl-gitleaks-${{ github.run_number }}
+          path: reports/gitleaks/
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+
+  # -------------------------------------------------------------------------
+  # CBSL-VUL-01 (OS, Java/Go deps, Docker image config) + CBSL-SBOM-01
+  # -------------------------------------------------------------------------
+  vulnerability-scan:
+    name: Vulnerability & SBOM gate (Trivy)
+    runs-on: ubuntu-latest
+    needs: prepare
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    env:
+      FINERACT_IMAGE: ${{ needs.prepare.outputs.fineract_image }}
+      POSTGRES_IMAGE: ${{ needs.prepare.outputs.postgres_image }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compute cache week
+        id: week
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Trivy vulnerability and Java DB cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ runner.os }}-${{ steps.week.outputs.week }}
+          restore-keys: trivy-db-${{ runner.os }}-
+
+      - name: Scan images and generate SBOMs
+        run: |
+          set -euo pipefail
+          mkdir -p reports/trivy reports/sbom "$HOME/.cache/trivy"
+          rm -f reports/trivy/* reports/sbom/*
+
+          trivy_run() {
+            sub="$1"; shift
+            docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+              -v "$HOME/.cache/trivy:/cache" -v "$PWD:/project" -w /project \
+              "$TRIVY_IMAGE" "$sub" --cache-dir /cache "$@"
+          }
+
+          # OS packages, language dependencies (Java JARs / Go binaries), Docker image config
+          trivy_run image --scanners vuln,misconfig --image-config-scanners misconfig --timeout 20m \
+            --format sarif --output reports/trivy/trivy-report.sarif "$FINERACT_IMAGE"
+          trivy_run image --scanners vuln,misconfig --image-config-scanners misconfig --timeout 20m \
+            --format sarif --output reports/trivy/trivy-postgres-report.sarif "$POSTGRES_IMAGE"
+
+          # CycloneDX SBOM inventory
+          trivy_run image --format cyclonedx --output reports/sbom/sbom-fineract.cdx.json "$FINERACT_IMAGE"
+          trivy_run image --format cyclonedx --output reports/sbom/sbom-postgres.cdx.json "$POSTGRES_IMAGE"
+
+          python3 scripts/generate_scan_summaries.py trivy
+          python3 scripts/generate_scan_summaries.py sbom
+          cat reports/trivy/trivy-summary.md reports/sbom/sbom-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Fineract SARIF to code scanning
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: reports/trivy/trivy-report.sarif
+          category: trivy-fineract-image
+
+      - name: Upload Postgres SARIF to code scanning
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: reports/trivy/trivy-postgres-report.sarif
+          category: trivy-postgres-image
+
+      - name: Upload Trivy evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cbsl-trivy-${{ github.run_number }}
+          path: reports/trivy/
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+
+      - name: Upload SBOM evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cbsl-sbom-${{ github.run_number }}
+          path: reports/sbom/
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+
+      - name: Enforce CBSL-VUL-01 gate (Critical/High)
+        # Risk-accepted CVEs can be listed in .trivyignore at the repo root with justification.
+        run: |
+          set +e
+          trivy_run() {
+            sub="$1"; shift
+            docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+              -v "$HOME/.cache/trivy:/cache" -v "$PWD:/project" -w /project \
+              "$TRIVY_IMAGE" "$sub" --cache-dir /cache "$@"
+          }
+          fail=0
+          for img in "$FINERACT_IMAGE" "$POSTGRES_IMAGE"; do
+            echo "::group::Gate check for $img"
+            trivy_run image --skip-db-update --skip-java-db-update \
+              --scanners vuln,misconfig --image-config-scanners misconfig \
+              --severity CRITICAL,HIGH --exit-code 1 --format table "$img" || fail=1
+            echo "::endgroup::"
+          done
+          if [ "$fail" -ne 0 ]; then
+            echo "::error::CBSL-VUL-01 gate failed: unresolved Critical/High findings. See trivy-summary.md."
+          fi
+          exit $fail
+
+  # -------------------------------------------------------------------------
+  # CBSL-AC-01, CBSL-AC-02, CBSL-LOG-01, CBSL-ENC-01 (live runtime checks)
+  # -------------------------------------------------------------------------
+  runtime-api-tests:
+    name: Runtime API compliance gate (pytest)
+    runs-on: ubuntu-latest
+    needs: [prepare, policy-as-code]
+    timeout-minutes: 30
+    env:
+      FINERACT_IMAGE: ${{ needs.prepare.outputs.fineract_image }}
+      IMAGE_OVERRIDDEN: ${{ needs.prepare.outputs.image_overridden }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install test dependencies
+        run: pip install -r requirements.txt
+
+      - name: Generate ephemeral CI credentials
+        # Per-run random secrets; nothing is stored in the repository (CBSL-SEC-01).
+        run: |
+          python3 - <<'PY'
+          import re
+          import secrets
+          import string
+
+          policy = re.compile(r"^(?!.*(.)\1)(?!.*\s)(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[^\w\s]).{12,50}$")
+          alphabet = string.ascii_letters + string.digits + "!%+-.@^_~"
+
+          def generate() -> str:
+              while True:
+                  candidate = "".join(secrets.choice(alphabet) for _ in range(24))
+                  if policy.match(candidate):
+                      return candidate
+
+          db_pw, api_pw = generate(), generate()
+          print(f"::add-mask::{db_pw}")
+          print(f"::add-mask::{api_pw}")
+          with open("deploy/.env", "w", encoding="utf-8") as fh:
+              fh.write(f"FINERACT_DB_PASSWORD={db_pw}\n")
+              fh.write("FINERACT_API_USER=mifos\n")
+              fh.write(f"FINERACT_API_PASSWORD={api_pw}\n")
+          PY
+
+      - name: Apply Fineract image override
+        if: env.IMAGE_OVERRIDDEN == 'true'
+        run: |
+          cat > deploy/docker-compose.ci-override.yml <<EOF
+          services:
+            fineract:
+              image: ${FINERACT_IMAGE}
+          EOF
+          echo "COMPOSE_FILE=deploy/docker-compose.yml:deploy/docker-compose.ci-override.yml" >> "$GITHUB_ENV"
+
+      - name: Start Fineract stack
+        run: |
+          if [ -z "${COMPOSE_FILE:-}" ]; then
+            echo "COMPOSE_FILE=deploy/docker-compose.yml" >> "$GITHUB_ENV"
+            export COMPOSE_FILE=deploy/docker-compose.yml
+          fi
+          docker compose up -d
+
+      - name: Wait for Fineract health and migrations
+        run: |
+          for i in $(seq 1 60); do
+            if curl -ksf https://localhost:8443/fineract-provider/actuator/health > /dev/null; then
+              echo "Fineract is healthy after $((i * 10))s"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Fineract did not become healthy within 10 minutes"
+          docker compose logs --tail 200
+          exit 1
+
+      - name: Apply CBSL hardening baseline
+        run: python deploy/harden-fineract.py
+
+      - name: Run CBSL API compliance tests
+        run: |
+          mkdir -p reports/pytest
+          rm -f reports/pytest/*
+          pytest
+
+      - name: Publish pytest summary
+        if: always()
+        run: cat reports/pytest/pytest-summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+
+      - name: Upload pytest evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cbsl-pytest-${{ github.run_number }}
+          path: reports/pytest/
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+
+      - name: Dump container logs on failure
+        if: failure()
+        run: docker compose logs --tail 300
+
+      - name: Tear down stack
+        if: always()
+        run: docker compose down -v
+
+  # -------------------------------------------------------------------------
+  # Consolidated CBSL gate result & persist CI reports to reports/CI/
+  # -------------------------------------------------------------------------
+  compliance-summary:
+    name: CBSL compliance verdict
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [policy-as-code, secret-scan, vulnerability-scan, runtime-api-tests]
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        if: github.event_name != 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Download CI compliance artifacts into reports/CI/
+        if: github.event_name != 'pull_request'
+        uses: actions/download-artifact@v4
+        with:
+          path: reports/CI
+          pattern: cbsl-*-${{ github.run_number }}
+          merge-multiple: false
+
+      - name: Organize and commit CI reports to reports/CI/
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          mkdir -p reports/CI/conftest reports/CI/gitleaks reports/CI/trivy reports/CI/sbom reports/CI/pytest
+          for tool in conftest gitleaks trivy sbom pytest; do
+            src="reports/CI/cbsl-${tool}-${{ github.run_number }}"
+            if [ -d "$src" ]; then
+              rm -rf "reports/CI/${tool:?}"/*
+              mv "$src"/* "reports/CI/${tool}/" 2>/dev/null || true
+              rmdir "$src" 2>/dev/null || true
+            fi
+          done
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/CI/
+          if ! git diff --cached --quiet; then
+            git commit -m "docs(reports): update CI compliance and SBOM reports (run #${{ github.run_number }}) [skip ci]"
+            git pull --rebase origin "${{ github.ref_name }}"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
+
+      - name: Write consolidated gate summary
+        env:
+          R_POLICY: ${{ needs.policy-as-code.result }}
+          R_SECRETS: ${{ needs.secret-scan.result }}
+          R_VULN: ${{ needs.vulnerability-scan.result }}
+          R_RUNTIME: ${{ needs.runtime-api-tests.result }}
+        run: |
+          {
+            echo "## CBSL Compliance Verdict"
+            echo ""
+            echo "| Gate | CBSL Controls | Result |"
+            echo "|---|---|---|"
+            echo "| IaC Policy (Conftest) | CBSL-ENC-01, CBSL-ENC-02, CBSL-SEC-01, CBSL-INF-01..03 | \`$R_POLICY\` |"
+            echo "| Secret Scan (Gitleaks) | CBSL-SEC-01 | \`$R_SECRETS\` |"
+            echo "| Vulnerability & SBOM (Trivy) | CBSL-VUL-01, CBSL-SBOM-01 | \`$R_VULN\` |"
+            echo "| Runtime API (pytest) | CBSL-AC-01, CBSL-AC-02, CBSL-LOG-01, CBSL-ENC-01 | \`$R_RUNTIME\` |"
+            echo ""
+            echo "Evidence artifacts: \`cbsl-*-${{ github.run_number }}\` (retained ${ARTIFACT_RETENTION_DAYS} days) and persisted in \`reports/CI/\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for r in "$R_POLICY" "$R_SECRETS" "$R_VULN" "$R_RUNTIME"; do
+            if [ "$r" != "success" ]; then
+              echo "::error::One or more CBSL compliance gates did not pass."
+              exit 1
+            fi
+          done
