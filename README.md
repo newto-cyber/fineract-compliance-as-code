@@ -83,12 +83,32 @@ finereact-compliance-as-code/
 
 ## CI/CD Continuous Compliance Pipeline
 
-The `.github/workflows/compliance.yml` pipeline automates compliance verification on every change and release:
+[`.github/workflows/compliance.yml`](.github/workflows/compliance.yml) runs every CBSL gate automatically.
 
-- **Triggers:** Runs on every push/PR to `main`, on a scheduled cron (e.g., daily), and via `workflow_dispatch` / `repository_dispatch` when a new `apache/fineract` release tag is published.
-- **Static & Policy Gates:** Runs Gitleaks (secrets), Trivy (image/config vulnerabilities), and Conftest/OPA (deployment policies).
-- **Runtime & API Gates:** Spins up the target `apache/fineract` release in CI and executes `tests/api/` to verify authentication, access control, TLS/transport, and audit logging.
-- **Audit Evidence:** Uploads generated compliance reports to `reports/` (or CI artifacts) and fails the build if any mandatory control is violated.
+**Triggers**
+
+| Trigger | Purpose |
+|---|---|
+| `push` / `pull_request` to `main` | Block non-compliant changes |
+| `schedule` (weekly, Sunday 20:30 UTC / Monday 02:00 Asia/Colombo) | Catch newly disclosed CVEs (CBSL 5.8.2) |
+| `workflow_dispatch` (`fineract_image` input) | Assess a specific Fineract release on demand |
+| `repository_dispatch` (`fineract-release`) | Called by the Fineract release pipeline with `{"fineract_image": "apache/fineract:<tag>"}` |
+
+**Jobs**
+
+| Job | Tool | CBSL Controls | Gate |
+|---|---|---|---|
+| `policy-as-code` | OPA/Conftest | CBSL-ENC-01/02, CBSL-SEC-01, CBSL-INF-01..03 | Blocking (`deny`), advisory (`warn`) |
+| `secret-scan` | Gitleaks (full history) | CBSL-SEC-01 | Blocking |
+| `vulnerability-scan` | Trivy | CBSL-VUL-01, CBSL-SBOM-01 | Blocking on Critical/High |
+| `runtime-api-tests` | Docker Compose + `pytest` | CBSL-AC-01/02, CBSL-LOG-01, CBSL-ENC-01 | Blocking |
+| `compliance-summary` | - | All | Consolidated verdict |
+
+**Evidence:** each job uploads its reports as `cbsl-<tool>-<run_number>` artifacts (90-day retention), writes a Markdown summary to the run page, and commits the latest CI reports + SBOMs to `reports/CI/` on `main` (`[skip ci]`). Trivy SARIF is also uploaded to GitHub code scanning (available natively on this public repo).
+
+**Credentials:** the runtime job generates random per-run database and API passwords. No repository secrets are required.
+
+**Risk acceptance:** Critical/High CVEs that cannot be fixed upstream can be listed with justification in a root-level `.trivyignore` file.
 
 ---
 
@@ -102,10 +122,12 @@ The `.github/workflows/compliance.yml` pipeline automates compliance verificatio
 - [x] Execute Gitleaks (`CBSL-SEC-01`), full-stack Trivy OS/Java/Go/Docker-config scans (`CBSL-VUL-01`), and CycloneDX SBOM generation (`CBSL-SBOM-01`) with timestamped JSON/SARIF/CDX and Markdown summary reports (`scripts/generate_scan_summaries.py`).
 
 ### Remaining Work
-- [ ] **CI/CD Continuous Compliance Pipeline (`.github/workflows/compliance.yml`):**
-  - [ ] Configure `push`, `pull_request`, `schedule` (periodic/quarterly per CBSL 5.8.2), and `workflow_dispatch` triggers.
-  - [ ] Automate static gates (Gitleaks, Conftest, Trivy) and runtime gates (Docker Compose + `pytest`).
-  - [ ] Upload `reports/` outputs as GitHub Actions audit artifacts.
+- [x] **CI/CD Continuous Compliance Pipeline (`.github/workflows/compliance.yml`):**
+  - [x] Configure `push`, `pull_request`, `schedule` (weekly, covers CBSL 5.8.2), `workflow_dispatch`, and `repository_dispatch` triggers.
+  - [x] Automate static gates (Gitleaks, Conftest, Trivy, SBOM) and runtime gates (Docker Compose + `pytest`).
+  - [x] Upload `reports/` outputs as GitHub Actions audit artifacts and persist CI reports to `reports/CI/`.
+  - [ ] Push to GitHub and verify the first pipeline run.
+  - [ ] Remediate or risk-accept (`.trivyignore`) the open Critical/High base-image CVEs so the `CBSL-VUL-01` gate passes.
 - [ ] **Final Documentation Polish:**
   - [ ] Update `README.md` Quick Start (`deploy/.env` step, Docker-based CLI commands) and mark all completed controls in `controls/control-matrix.md`.
 
