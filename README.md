@@ -99,11 +99,9 @@ The `.github/workflows/compliance.yml` pipeline automates compliance verificatio
 - [x] Add and harden `deploy/docker-compose.yml` (`deploy/init-db.sql`, `deploy/.env.example`, `deploy/harden-fineract.py`) for the Fineract target environment.
 - [x] Implement OPA/Rego policies in `policies/opa/docker_compose.rego` (`CBSL-ENC-01`, `CBSL-ENC-02`, `CBSL-SEC-01`, `CBSL-INF-01..03`) and verify via Conftest.
 - [x] Implement & pass `tests/api/` (`pytest`) CBSL compliance suite (`CBSL-AC-01`, `CBSL-AC-02`, `CBSL-LOG-01`, `CBSL-ENC-01`) with timestamped XML and Markdown reports.
+- [x] Execute Gitleaks (`CBSL-SEC-01`), full-stack Trivy OS/Java/Go/Docker-config scans (`CBSL-VUL-01`), and CycloneDX SBOM generation (`CBSL-SBOM-01`) with timestamped JSON/SARIF/CDX and Markdown summary reports (`scripts/generate_scan_summaries.py`).
 
 ### Remaining Work
-- [ ] **Secret & Vulnerability Scanning (`CBSL-SEC-01`, `CBSL-VUL-01`):**
-  - [ ] Run Gitleaks secret scan across repository and generate `reports/gitleaks-report.json`.
-  - [ ] Run Trivy config and image vulnerability scan against `deploy/` and `apache/fineract` (`reports/trivy-report.sarif`).
 - [ ] **CI/CD Continuous Compliance Pipeline (`.github/workflows/compliance.yml`):**
   - [ ] Configure `push`, `pull_request`, `schedule` (periodic/quarterly per CBSL 5.8.2), and `workflow_dispatch` triggers.
   - [ ] Automate static gates (Gitleaks, Conftest, Trivy) and runtime gates (Docker Compose + `pytest`).
