@@ -20,11 +20,3 @@ This directory stores generated compliance evidence for **Apache Fineract** agai
 
 ---
 
-## Quick Links to Latest Summaries
-
-- **API & TLS Compliance:** [pytest/pytest-summary.md](./pytest/pytest-summary.md)
-- **Secret Scan:** [gitleaks/gitleaks-summary.md](./gitleaks/gitleaks-summary.md)
-- **Container & Dependency Vulnerabilities:** [trivy/trivy-summary.md](./trivy/trivy-summary.md)
-- **Software Bill of Materials (SBOM):** [sbom/sbom-summary.md](./sbom/sbom-summary.md)
-- **IaC / Docker Compose Policy Check:** [conftest/conftest-report.json](./conftest/conftest-report.json)
-c
