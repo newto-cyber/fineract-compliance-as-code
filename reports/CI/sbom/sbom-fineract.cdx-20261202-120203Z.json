@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:97dee1be-b322-4e40-9172-5894809bc671",
+  "serialNumber": "urn:uuid:fcae4501-5207-458c-a4d3-a1d9333291ba",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-02T10:49:42+00:00",
+    "timestamp": "2026-12-02T12:02:00+00:00",
     "tools": {
       "components": [
         {
@@ -82,23 +82,7 @@
   },
   "components": [
     {
-      "bom-ref": "35f7ca88-e519-43d7-bf1b-ded318f3899e",
-      "type": "operating-system",
-      "name": "alpine",
-      "version": "3.24.4",
-      "properties": [
-        {
-          "name": "aquasecurity:trivy:Class",
-          "value": "os-pkgs"
-        },
-        {
-          "name": "aquasecurity:trivy:Type",
-          "value": "alpine"
-        }
-      ]
-    },
-    {
-      "bom-ref": "5b0aeaf3-e80d-44c1-9f0a-9ed6a72aafab",
+      "bom-ref": "1496603a-3430-4bfa-8845-4711fc3c8179",
       "type": "library",
       "group": "com.github.stephenc.jcip",
       "name": "jcip-annotations",
@@ -141,7 +125,7 @@
       ]
     },
     {
-      "bom-ref": "97370317-53a1-4c04-a0c1-4755b697f311",
+      "bom-ref": "6cfb480e-382c-4400-b59c-3dc1bb87c25a",
       "type": "library",
       "group": "com.github.stephenc.jcip",
       "name": "jcip-annotations",
@@ -180,6 +164,22 @@
         {
           "name": "aquasecurity:trivy:SourcedDigest",
           "value": "java-archive:sha1:ef31541dd28ae2cefdd17c7ebf352d93e9058c63"
+        }
+      ]
+    },
+    {
+      "bom-ref": "6e99f783-3c61-4546-a34c-7ef58b276874",
+      "type": "operating-system",
+      "name": "alpine",
+      "version": "3.24.4",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:Class",
+          "value": "os-pkgs"
+        },
+        {
+          "name": "aquasecurity:trivy:Type",
+          "value": "alpine"
         }
       ]
     },
@@ -17552,7 +17552,15 @@
   ],
   "dependencies": [
     {
-      "ref": "35f7ca88-e519-43d7-bf1b-ded318f3899e",
+      "ref": "1496603a-3430-4bfa-8845-4711fc3c8179",
+      "dependsOn": []
+    },
+    {
+      "ref": "6cfb480e-382c-4400-b59c-3dc1bb87c25a",
+      "dependsOn": []
+    },
+    {
+      "ref": "6e99f783-3c61-4546-a34c-7ef58b276874",
       "dependsOn": [
         "pkg:apk/alpine/alpine-baselayout@3.7.2-r1?arch=x86_64&distro=3.24.4",
         "pkg:apk/alpine/alpine-release@3.24.4-r0?arch=x86_64&distro=3.24.4",
@@ -17562,14 +17570,6 @@
         "pkg:apk/alpine/tzdata@2026f-r0?arch=x86_64&distro=3.24.4",
         "pkg:apk/alpine/zulu25-jre-headless@25.0.5.1-r1?arch=x86_64&distro=3.24.4"
       ]
-    },
-    {
-      "ref": "5b0aeaf3-e80d-44c1-9f0a-9ed6a72aafab",
-      "dependsOn": []
-    },
-    {
-      "ref": "97370317-53a1-4c04-a0c1-4755b697f311",
-      "dependsOn": []
     },
     {
       "ref": "pkg:apk/alpine/alpine-baselayout-data@3.7.2-r1?arch=x86_64&distro=3.24.4",
@@ -19207,9 +19207,9 @@
     {
       "ref": "pkg:oci/fineract@sha256:427aa242c504bfcd8ed034ee6e753c1ca1896a55f1394d61a723a289cbce244a?arch=amd64&repository_url=index.docker.io%2Fapache%2Ffineract",
       "dependsOn": [
-        "35f7ca88-e519-43d7-bf1b-ded318f3899e",
-        "5b0aeaf3-e80d-44c1-9f0a-9ed6a72aafab",
-        "97370317-53a1-4c04-a0c1-4755b697f311",
+        "1496603a-3430-4bfa-8845-4711fc3c8179",
+        "6cfb480e-382c-4400-b59c-3dc1bb87c25a",
+        "6e99f783-3c61-4546-a34c-7ef58b276874",
         "pkg:maven/at.yawk.lz4/lz4-java@1.11.4",
         "pkg:maven/ch.qos.logback.contrib/logback-jackson@0.1.5",
         "pkg:maven/ch.qos.logback.contrib/logback-json-classic@0.1.5",

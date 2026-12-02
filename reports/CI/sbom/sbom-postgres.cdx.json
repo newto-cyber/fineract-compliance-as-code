@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:c0c015ee-4974-4591-b6db-4cc3695a63a4",
+  "serialNumber": "urn:uuid:819a5b21-7895-436a-9d7f-6d7c8753a786",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-02T10:49:46+00:00",
+    "timestamp": "2026-12-02T12:02:03+00:00",
     "tools": {
       "components": [
         {
@@ -94,7 +94,7 @@
   },
   "components": [
     {
-      "bom-ref": "750abe1c-4892-41a0-a1dc-d1287f01f114",
+      "bom-ref": "8445fc42-9fa2-41f3-9de2-8dfbf105fcc7",
       "type": "operating-system",
       "name": "alpine",
       "version": "3.24.4",
@@ -110,7 +110,7 @@
       ]
     },
     {
-      "bom-ref": "780157e4-ec1d-4a51-a48e-c47429f4ce9f",
+      "bom-ref": "857d646b-27cf-447d-b472-9fb7ecfb8eff",
       "type": "application",
       "name": "usr/local/bin/gosu",
       "properties": [
@@ -2694,7 +2694,7 @@
   ],
   "dependencies": [
     {
-      "ref": "750abe1c-4892-41a0-a1dc-d1287f01f114",
+      "ref": "8445fc42-9fa2-41f3-9de2-8dfbf105fcc7",
       "dependsOn": [
         "pkg:apk/alpine/.postgresql-rundeps@20261118.213249?arch=noarch&distro=3.24.4",
         "pkg:apk/alpine/alpine-baselayout@3.7.2-r1?arch=x86_64&distro=3.24.4",
@@ -2705,7 +2705,7 @@
       ]
     },
     {
-      "ref": "780157e4-ec1d-4a51-a48e-c47429f4ce9f",
+      "ref": "857d646b-27cf-447d-b472-9fb7ecfb8eff",
       "dependsOn": [
         "pkg:golang/github.com/tianon/gosu@v1.20.0"
       ]
@@ -3050,8 +3050,8 @@
     {
       "ref": "pkg:oci/postgres@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fpostgres",
       "dependsOn": [
-        "750abe1c-4892-41a0-a1dc-d1287f01f114",
-        "780157e4-ec1d-4a51-a48e-c47429f4ce9f"
+        "8445fc42-9fa2-41f3-9de2-8dfbf105fcc7",
+        "857d646b-27cf-447d-b472-9fb7ecfb8eff"
       ]
     }
   ],

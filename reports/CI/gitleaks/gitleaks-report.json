@@ -1,6 +1,28 @@
 {
-  "generated_at_utc": "2026-12-02T10:48:47Z",
+  "generated_at_utc": "2026-12-02T12:01:11Z",
   "control_id": "CBSL-SEC-01",
-  "finding_count": 0,
-  "findings": []
+  "finding_count": 1,
+  "findings": [
+    {
+      "RuleID": "generic-api-key",
+      "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+      "StartLine": 66,
+      "EndLine": 66,
+      "StartColumn": 2,
+      "EndColumn": 46,
+      "Match": "FINERACT_DB_PASSWORD=REDACTED",
+      "Secret": "REDACTED",
+      "File": "README.md",
+      "SymlinkFile": "",
+      "Commit": "26e4906e095f8c9d114fd01661de86f3ce722c6e",
+      "Link": "https://github.com/newto-cyber/fineract-compliance-as-code/blob/26e4906e095f8c9d114fd01661de86f3ce722c6e/README.md?plain=1#L66",
+      "Entropy": 4.2516294,
+      "Author": "newto-cyber",
+      "Email": "mssomawansa@gmail.com",
+      "Date": "2026-12-02T11:03:47Z",
+      "Message": "docs: polish README Quick Start, accurate scope, and detailed deploy/.env.example [skip ci]",
+      "Tags": [],
+      "Fingerprint": "26e4906e095f8c9d114fd01661de86f3ce722c6e:README.md:generic-api-key:66"
+    }
+  ]
 }
