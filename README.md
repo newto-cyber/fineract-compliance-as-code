@@ -1,37 +1,31 @@
 # Fineract Compliance as Code
 
-Automated Compliance-as-Code framework for **Apache Fineract**, aligned with **Central Bank of Sri Lanka (CBSL)** regulatory requirements and industry security baselines (CIS, PCI DSS, ISO 27001).
+Automated Compliance-as-Code framework for **Apache Fineract**, aligned with **Central Bank of Sri Lanka (CBSL)** regulatory requirements.
 
 ## System Under Compliance: Apache Fineract
 
-[Apache Fineract](https://fineract.apache.org/) is an open-source core banking platform built on Java/Spring Boot, providing REST APIs for client management, loans, savings, accounting, and payment processing, backed by a relational database (MySQL, MariaDB, or PostgreSQL).
+[Apache Fineract](https://fineract.apache.org/) is an open-source core banking platform built on Java/Spring Boot, providing REST APIs for client management, loans, savings, accounting, and payment processing.
 
 ### Scope & Components
-- **Application:** `apache/fineract` container / REST API
-- **Database:** MySQL / PostgreSQL backend storing customer PII, account balances, transactions, and credentials
-- **Deployment & Infrastructure:** Docker Compose / Kubernetes manifests in `deploy/`
-- **Regulatory Baseline:** Central Bank of Sri Lanka (CBSL) cybersecurity, data protection, access control, and audit logging guidelines, mapped alongside CIS Benchmarks and PCI DSS controls.
+- **Application:** `apache/fineract` container and REST API (`https://localhost:8443/fineract-provider/api/v1/*`)
+- **Database:** **PostgreSQL 16** (`postgres:16-alpine`) storing `fineract_tenants` and `fineract_default` (customer PII, account balances, transactions, and credentials)
+- **Deployment & Infrastructure:** **Docker Compose** (`deploy/docker-compose.yml`)
+- **Regulatory Baseline:** **Central Bank of Sri Lanka (CBSL) — Banking Act Directions No. 16 of 2021 (as amended by Directions No. 05 of 2023)** (*Regulatory Framework on Technology Risk Management and Resilience for Licensed Banks*)
 
 ---
 
 ## Repository Structure
 
-```text
-finereact-compliance-as-code/
-├── README.md                     # System overview, prerequisites, and quickstart guide
-├── controls/
-│   └── control-matrix.md         # Maps CBSL & security controls to automated checks
-├── deploy/
-│   └── docker-compose.yml        # Spins up Fineract + DB for local/CI compliance testing
-├── policies/
-│   └── opa/                      # Rego policies for deployment/config validation
-├── tests/
-│   └── api/                      # Automated API compliance tests against Fineract
-├── .github/
-│   └── workflows/
-│       └── compliance.yml        # CI/CD continuous compliance pipeline
-└── reports/                      # Generated compliance & audit evidence
-```
+| Path | Purpose |
+|---|---|
+| [`controls/control-matrix.md`](controls/control-matrix.md) | Maps CBSL Directions No. 16 of 2021 (as amended by No. 05 of 2023) to automated checks |
+| [`deploy/`](deploy/) | Docker Compose target (`docker-compose.yml`), DB init (`init-db.sql`), `.env.example`, and CBSL hardening script (`harden-fineract.py`) |
+| [`policies/opa/`](policies/opa/) | Open Policy Agent (Rego) rules validating `deploy/docker-compose.yml` (`docker_compose.rego`) |
+| [`tests/api/`](tests/api/) | `pytest` API and TLS compliance suite (`conftest.py`, `test_cbsl_api_compliance.py`) |
+| [`scripts/`](scripts/) | Report wrapper and Markdown summary generator (`generate_scan_summaries.py`) |
+| [`.github/workflows/compliance.yml`](.github/workflows/compliance.yml) | Weekly and push/release CI/CD continuous compliance pipeline |
+| [`reports/`](reports/) | Local baseline audit evidence organized by tool: [`conftest/`](reports/conftest/), [`pytest/`](reports/pytest/), [`gitleaks/`](reports/gitleaks/), [`trivy/`](reports/trivy/), [`sbom/`](reports/sbom/) |
+| [`reports/CI/`](reports/CI/) | Automated CI/CD reports and SBOMs committed per pipeline run |
 
 ---
 
@@ -39,45 +33,94 @@ finereact-compliance-as-code/
 
 ### Required Locally
 - **Git**
-- **Docker** and **Docker Compose** (to run the `apache/fineract` target environment)
-- **Python 3.10+** (for API compliance tests)
+- **Docker** and **Docker Compose** (runs the Fineract + PostgreSQL target environment and all security scanners)
+- **Python 3.10+** (runs `pytest` API checks and report summary scripts)
 
-### Compliance & Security CLI Tools
-*(Used locally and in CI/CD)*
-- **Conftest / OPA** — Policy-as-Code checks against `deploy/` manifests
-- **Trivy** — Container image and configuration vulnerability scanning
-- **Gitleaks** — Secret detection across the repository
+### Compliance & Security Tools (Run via Docker)
+Running **Conftest**, **Gitleaks**, and **Trivy** via their official Docker images is recommended so you don't need to install or maintain separate local binaries—and your local scans match the CI runner environment:
+- **`openpolicyagent/conftest`** — OPA/Rego policy checks against `deploy/docker-compose.yml`
+- **`zricethezav/gitleaks`** — Git history secret scanning
+- **`aquasec/trivy`** — Container OS, Java/Go dependency, Docker misconfiguration, and CycloneDX SBOM scanning
 
 ---
 
 ## Quick Start
 
-1. **Clone the repository**
-   ```bash
-   git clone <your-repo-url>
-   cd finereact-compliance-as-code
-   ```
+### 1. Clone the repository
+```bash
+git clone https://github.com/newto-cyber/fineract-compliance-as-code.git
+cd fineract-compliance-as-code
+```
 
-2. **Start the Fineract test environment**
-   ```bash
-   docker compose -f deploy/docker-compose.yml up -d
-   ```
+### 2. Configure runtime secrets (`deploy/.env`)
+Copy [`deploy/.env.example`](deploy/.env.example) to `deploy/.env`:
 
-3. **Run Policy-as-Code checks (OPA/Conftest)**
-   ```bash
-   conftest test deploy/ -p policies/opa/
-   ```
+```powershell
+Copy-Item deploy\.env.example deploy\.env
+```
+*(In Bash/Linux/macOS: `cp deploy/.env.example deploy/.env`.)*
 
-4. **Run container & config scans (Trivy)**
-   ```bash
-   trivy config deploy/
-   trivy image apache/fineract:latest
-   ```
+Open `deploy/.env` and replace the placeholder passwords:
 
-5. **Run API compliance tests**
-   ```bash
-   pytest tests/api/
-   ```
+```env
+FINERACT_DB_PASSWORD=YourStrongDbPass9xK4mP2v
+FINERACT_API_USER=mifos
+FINERACT_API_PASSWORD=YourStrongApi!Pass#7zR3
+```
+
+- `FINERACT_DB_PASSWORD`: Used by PostgreSQL and Fineract's database connection pool.
+- `FINERACT_API_USER` / `FINERACT_API_PASSWORD`: Used by `deploy/harden-fineract.py` to rotate the default `mifos:password` credentials, and by `pytest` to run authenticated compliance checks. `FINERACT_API_PASSWORD` must be 12–50 characters with uppercase, lowercase, a digit, a non-word special character (`!`, `@`, `#`, `$`, etc.), no spaces, and no consecutive repeating characters.
+- `deploy/.env` is git-ignored so secrets are never committed (`CBSL-SEC-01`).
+
+### 3. Start Fineract and apply CBSL hardening
+```powershell
+docker compose -f deploy/docker-compose.yml up -d
+```
+Wait ~1–2 minutes for PostgreSQL healthcheck and Liquibase migrations, verify Fineract is up:
+```powershell
+curl -k https://localhost:8443/fineract-provider/actuator/health
+```
+Set up the Python virtual environment and run the idempotent hardening script (enables `maker-checker` audit logging, removes `Super user` from `interopUser`, and rotates `mifos:password` to `FINERACT_API_PASSWORD` from `deploy/.env`):
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python deploy\harden-fineract.py
+```
+
+### 4. Run Policy-as-Code checks (OPA/Conftest via Docker)
+```powershell
+docker run --rm -v "${PWD}:/project" openpolicyagent/conftest test /project/deploy/docker-compose.yml -p /project/policies/opa/
+```
+
+### 5. Run Secret Scan (Gitleaks via Docker)
+```powershell
+docker run --rm -v "${PWD}:/project" zricethezav/gitleaks:latest git /project --redact --report-format json --report-path /project/reports/gitleaks/gitleaks-report.json
+```
+
+### 6. Run Vulnerability & SBOM Scans (Trivy via Docker)
+Scan both `apache/fineract` and `postgres:16-alpine` for OS/Java/Go CVEs and Docker image misconfigurations, then generate CycloneDX SBOMs:
+```powershell
+docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ -v "${PWD}:/project" aquasec/trivy:latest image --scanners vuln,misconfig --image-config-scanners misconfig --timeout 10m apache/fineract@sha256:427aa242c504bfcd8ed034ee6e753c1ca1896a55f1394d61a723a289cbce244a --format sarif --output /project/reports/trivy/trivy-report.sarif
+
+docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ -v "${PWD}:/project" aquasec/trivy:latest image --scanners vuln,misconfig --image-config-scanners misconfig --timeout 10m postgres:16-alpine --format sarif --output /project/reports/trivy/trivy-postgres-report.sarif
+
+docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ -v "${PWD}:/project" aquasec/trivy:latest image --format cyclonedx --output /project/reports/sbom/sbom-fineract.cdx.json apache/fineract@sha256:427aa242c504bfcd8ed034ee6e753c1ca1896a55f1394d61a723a289cbce244a
+
+docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ -v "${PWD}:/project" aquasec/trivy:latest image --format cyclonedx --output /project/reports/sbom/sbom-postgres.cdx.json postgres:16-alpine
+```
+Generate timestamped copies and human-readable Markdown summaries:
+```powershell
+.venv\Scripts\python scripts\generate_scan_summaries.py
+```
+
+### 7. Run API & TLS Compliance Tests (`pytest`)
+Make sure Fineract is running and hardened (Step 3), then run:
+```powershell
+.venv\Scripts\pytest
+```
+This automatically generates:
+- `reports/pytest/pytest-results.xml` (+ timestamped copy)
+- `reports/pytest/pytest-summary.md` (+ timestamped copy, readable in VS Code with `Ctrl+Shift+V`)
 
 ---
 
@@ -104,7 +147,7 @@ finereact-compliance-as-code/
 | `runtime-api-tests` | Docker Compose + `pytest` | CBSL-AC-01/02, CBSL-LOG-01, CBSL-ENC-01 | Blocking |
 | `compliance-summary` | - | All | Consolidated verdict |
 
-**Evidence:** each job uploads its reports as `cbsl-<tool>-<run_number>` artifacts (90-day retention), writes a Markdown summary to the run page, and commits the latest CI reports + SBOMs to `reports/CI/` on `main` (`[skip ci]`). Trivy SARIF is also uploaded to GitHub code scanning (available natively on this public repo).
+**Evidence:** each job uploads its reports as `cbsl-<tool>-<run_number>` artifacts (90-day retention), writes a Markdown summary to the run page, and commits the latest CI reports + SBOMs to [`reports/CI/`](reports/CI/) on `main` (`[skip ci]`). Trivy SARIF is also uploaded to GitHub code scanning (available natively on this public repo).
 
 **Credentials:** the runtime job generates random per-run database and API passwords. No repository secrets are required.
 
@@ -120,14 +163,8 @@ finereact-compliance-as-code/
 - [x] Implement OPA/Rego policies in `policies/opa/docker_compose.rego` (`CBSL-ENC-01`, `CBSL-ENC-02`, `CBSL-SEC-01`, `CBSL-INF-01..03`) and verify via Conftest.
 - [x] Implement & pass `tests/api/` (`pytest`) CBSL compliance suite (`CBSL-AC-01`, `CBSL-AC-02`, `CBSL-LOG-01`, `CBSL-ENC-01`) with timestamped XML and Markdown reports.
 - [x] Execute Gitleaks (`CBSL-SEC-01`), full-stack Trivy OS/Java/Go/Docker-config scans (`CBSL-VUL-01`), and CycloneDX SBOM generation (`CBSL-SBOM-01`) with timestamped JSON/SARIF/CDX and Markdown summary reports (`scripts/generate_scan_summaries.py`).
+- [x] Configure `.github/workflows/compliance.yml` with weekly schedule, release triggers, and `reports/CI/` persistence.
+- [x] Polish `README.md` with accurate scope, clickable directory links, `.env` setup, and Docker-based Quick Start.
 
 ### Remaining Work
-- [x] **CI/CD Continuous Compliance Pipeline (`.github/workflows/compliance.yml`):**
-  - [x] Configure `push`, `pull_request`, `schedule` (weekly, covers CBSL 5.8.2), `workflow_dispatch`, and `repository_dispatch` triggers.
-  - [x] Automate static gates (Gitleaks, Conftest, Trivy, SBOM) and runtime gates (Docker Compose + `pytest`).
-  - [x] Upload `reports/` outputs as GitHub Actions audit artifacts and persist CI reports to `reports/CI/`.
-  - [ ] Push to GitHub and verify the first pipeline run.
-  - [ ] Remediate or risk-accept (`.trivyignore`) the open Critical/High base-image CVEs so the `CBSL-VUL-01` gate passes.
-- [ ] **Final Documentation Polish:**
-  - [ ] Update `README.md` Quick Start (`deploy/.env` step, Docker-based CLI commands) and mark all completed controls in `controls/control-matrix.md`.
-
+- [ ] Remediate or risk-accept (`.trivyignore`) the open Critical/High base-image CVEs so the `CBSL-VUL-01` gate passes in CI.
