@@ -172,6 +172,33 @@
               }
             },
             {
+              "id": "CVE-2026-120666",
+              "name": "OsPackageVulnerability",
+              "shortDescription": {
+                "text": "openssl: openssl: Message forgery via improper processing of additional authenticated data in AES-SIV"
+              },
+              "fullDescription": {
+                "text": "Issue summary: An application that passes additional authenticated data to\nEVP_EncryptUpdate() or EVP_DecryptUpdate() after the plaintext when using\nAES-SIV may have that data excluded from authentication, while the call still\nreports success.\n\nImpact summary: Data an application intended to authenticate within a message\nis silently left unauthenticated. An attacker can forge the AAD in messages\nsent or received by such an application.\n\nCWE: CWE-345: Insufficient Verification of Data Authenticity\n\nDescription: AES-SIV in the default provider is an AEAD mode, and\nEVP_EncryptUpdate() and EVP_DecryptUpdate() are expected to fold every piece\nof additional authenticated data (AAD) into the S2V state before the tag is\ncomputed. When an application supplies AAD after the plaintext,\naes_siv_cipher() still hands it to ossl_siv128_aad(), but the tag has already\nbeen computed and that state is never read again. The call returns success and\nleaves nothing on the error queue.\n\nOnly applications that use AES-SIV through the default provider and pass AAD\nin that order are exposed. The usual sequence, setting the tag and supplying\nAAD before the ciphertext, is unaffected, and OpenSSL's own TLS, QUIC and CMS\nimplementations do not use AES-SIV this way. Other AEAD ciphers either reject\nlate AAD or authenticate it.\n\nA signer that supplies AAD after the plaintext produces a tag covering only\nthe AAD sent before it, so an attacker can drop the later AAD and the message\nstill verifies. The severity is Low because the flaw depends on an unusual\ncall order chosen by the application.\n\nFIPS impact: no\nThe AES-SIV algorithms are not FIPS validated."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "helpUri": "https://avd.aquasec.com/nvd/cve-2026-120666",
+              "help": {
+                "text": "Vulnerability CVE-2026-120666\nSeverity: LOW\nPackage: libssl3\nFixed Version: 3.5.10-r0\nLink: [CVE-2026-120666](https://avd.aquasec.com/nvd/cve-2026-120666)\nIssue summary: An application that passes additional authenticated data to\nEVP_EncryptUpdate() or EVP_DecryptUpdate() after the plaintext when using\nAES-SIV may have that data excluded from authentication, while the call still\nreports success.\n\nImpact summary: Data an application intended to authenticate within a message\nis silently left unauthenticated. An attacker can forge the AAD in messages\nsent or received by such an application.\n\nCWE: CWE-345: Insufficient Verification of Data Authenticity\n\nDescription: AES-SIV in the default provider is an AEAD mode, and\nEVP_EncryptUpdate() and EVP_DecryptUpdate() are expected to fold every piece\nof additional authenticated data (AAD) into the S2V state before the tag is\ncomputed. When an application supplies AAD after the plaintext,\naes_siv_cipher() still hands it to ossl_siv128_aad(), but the tag has already\nbeen computed and that state is never read again. The call returns success and\nleaves nothing on the error queue.\n\nOnly applications that use AES-SIV through the default provider and pass AAD\nin that order are exposed. The usual sequence, setting the tag and supplying\nAAD before the ciphertext, is unaffected, and OpenSSL's own TLS, QUIC and CMS\nimplementations do not use AES-SIV this way. Other AEAD ciphers either reject\nlate AAD or authenticate it.\n\nA signer that supplies AAD after the plaintext produces a tag covering only\nthe AAD sent before it, so an attacker can drop the later AAD and the message\nstill verifies. The severity is Low because the flaw depends on an unusual\ncall order chosen by the application.\n\nFIPS impact: no\nThe AES-SIV algorithms are not FIPS validated.",
+                "markdown": "**Vulnerability CVE-2026-120666**\n| Severity | Package | Fixed Version | Link |\n| --- | --- | --- | --- |\n|LOW|libssl3|3.5.10-r0|[CVE-2026-120666](https://avd.aquasec.com/nvd/cve-2026-120666)|\n\nIssue summary: An application that passes additional authenticated data to\nEVP_EncryptUpdate() or EVP_DecryptUpdate() after the plaintext when using\nAES-SIV may have that data excluded from authentication, while the call still\nreports success.\n\nImpact summary: Data an application intended to authenticate within a message\nis silently left unauthenticated. An attacker can forge the AAD in messages\nsent or received by such an application.\n\nCWE: CWE-345: Insufficient Verification of Data Authenticity\n\nDescription: AES-SIV in the default provider is an AEAD mode, and\nEVP_EncryptUpdate() and EVP_DecryptUpdate() are expected to fold every piece\nof additional authenticated data (AAD) into the S2V state before the tag is\ncomputed. When an application supplies AAD after the plaintext,\naes_siv_cipher() still hands it to ossl_siv128_aad(), but the tag has already\nbeen computed and that state is never read again. The call returns success and\nleaves nothing on the error queue.\n\nOnly applications that use AES-SIV through the default provider and pass AAD\nin that order are exposed. The usual sequence, setting the tag and supplying\nAAD before the ciphertext, is unaffected, and OpenSSL's own TLS, QUIC and CMS\nimplementations do not use AES-SIV this way. Other AEAD ciphers either reject\nlate AAD or authenticate it.\n\nA signer that supplies AAD after the plaintext produces a tag covering only\nthe AAD sent before it, so an attacker can drop the later AAD and the message\nstill verifies. The severity is Low because the flaw depends on an unusual\ncall order chosen by the application.\n\nFIPS impact: no\nThe AES-SIV algorithms are not FIPS validated."
+              },
+              "properties": {
+                "precision": "very-high",
+                "security-severity": "2.0",
+                "tags": [
+                  "vulnerability",
+                  "security",
+                  "LOW"
+                ]
+              }
+            },
+            {
               "id": "CVE-2026-84785",
               "name": "OsPackageVulnerability",
               "shortDescription": {
@@ -195,33 +222,6 @@
                   "vulnerability",
                   "security",
                   "LOW"
-                ]
-              }
-            },
-            {
-              "id": "CVE-2026-120666",
-              "name": "OsPackageVulnerability",
-              "shortDescription": {
-                "text": "[AES-SIV Silently Ignores Additional Authenticated Data Supplied After Plaintext]"
-              },
-              "fullDescription": {
-                "text": "Issue summary: An application that passes additional authenticated data to\nEVP_EncryptUpdate() or EVP_DecryptUpdate() after the plaintext when using\nAES-SIV may have that data excluded from authentication, while the call still\nreports success.\n\nImpact summary: Data an application intended to authenticate within a message\nis silently left unauthenticated. An attacker can forge the AAD in messages\nsent or received by such an application.\n\nCWE: CWE-345: Insufficient Verification of Data Authenticity\n\nDescription: AES-SIV in the default provider is an AEAD mode, and\nEVP_EncryptUpdate() and EVP_DecryptUpdate() are expected to fold every piece\nof additional authenticated data (AAD) into the S2V state before the tag is\ncomputed. When an application supplies AAD after the plaintext,\naes_siv_cipher() still hands it to ossl_siv128_aad(), but the tag has already\nbeen computed and that state is never read again. The call returns success and\nleaves nothing on the error queue.\n\nOnly applications that use AES-SIV through the default provider and pass AAD\nin that order are exposed. The usual sequence, setting the tag and supplying\nAAD before the ciphertext, is unaffected, and OpenSSL's own TLS, QUIC and CMS\nimplementations do not use AES-SIV this way. Other AEAD ciphers either reject\nlate AAD or authenticate it.\n\nA signer that supplies AAD after the plaintext produces a tag covering only\nthe AAD sent before it, so an attacker can drop the later AAD and the message\nstill verifies. The severity is Low because the flaw depends on an unusual\ncall order chosen by the application.\n\nFIPS impact: no\nThe AES-SIV algorithms are not FIPS validated."
-              },
-              "defaultConfiguration": {
-                "level": "note"
-              },
-              "helpUri": "https://avd.aquasec.com/nvd/cve-2026-120666",
-              "help": {
-                "text": "Vulnerability CVE-2026-120666\nSeverity: UNKNOWN\nPackage: libssl3\nFixed Version: 3.5.10-r0\nLink: [CVE-2026-120666](https://avd.aquasec.com/nvd/cve-2026-120666)\nIssue summary: An application that passes additional authenticated data to\nEVP_EncryptUpdate() or EVP_DecryptUpdate() after the plaintext when using\nAES-SIV may have that data excluded from authentication, while the call still\nreports success.\n\nImpact summary: Data an application intended to authenticate within a message\nis silently left unauthenticated. An attacker can forge the AAD in messages\nsent or received by such an application.\n\nCWE: CWE-345: Insufficient Verification of Data Authenticity\n\nDescription: AES-SIV in the default provider is an AEAD mode, and\nEVP_EncryptUpdate() and EVP_DecryptUpdate() are expected to fold every piece\nof additional authenticated data (AAD) into the S2V state before the tag is\ncomputed. When an application supplies AAD after the plaintext,\naes_siv_cipher() still hands it to ossl_siv128_aad(), but the tag has already\nbeen computed and that state is never read again. The call returns success and\nleaves nothing on the error queue.\n\nOnly applications that use AES-SIV through the default provider and pass AAD\nin that order are exposed. The usual sequence, setting the tag and supplying\nAAD before the ciphertext, is unaffected, and OpenSSL's own TLS, QUIC and CMS\nimplementations do not use AES-SIV this way. Other AEAD ciphers either reject\nlate AAD or authenticate it.\n\nA signer that supplies AAD after the plaintext produces a tag covering only\nthe AAD sent before it, so an attacker can drop the later AAD and the message\nstill verifies. The severity is Low because the flaw depends on an unusual\ncall order chosen by the application.\n\nFIPS impact: no\nThe AES-SIV algorithms are not FIPS validated.",
-                "markdown": "**Vulnerability CVE-2026-120666**\n| Severity | Package | Fixed Version | Link |\n| --- | --- | --- | --- |\n|UNKNOWN|libssl3|3.5.10-r0|[CVE-2026-120666](https://avd.aquasec.com/nvd/cve-2026-120666)|\n\nIssue summary: An application that passes additional authenticated data to\nEVP_EncryptUpdate() or EVP_DecryptUpdate() after the plaintext when using\nAES-SIV may have that data excluded from authentication, while the call still\nreports success.\n\nImpact summary: Data an application intended to authenticate within a message\nis silently left unauthenticated. An attacker can forge the AAD in messages\nsent or received by such an application.\n\nCWE: CWE-345: Insufficient Verification of Data Authenticity\n\nDescription: AES-SIV in the default provider is an AEAD mode, and\nEVP_EncryptUpdate() and EVP_DecryptUpdate() are expected to fold every piece\nof additional authenticated data (AAD) into the S2V state before the tag is\ncomputed. When an application supplies AAD after the plaintext,\naes_siv_cipher() still hands it to ossl_siv128_aad(), but the tag has already\nbeen computed and that state is never read again. The call returns success and\nleaves nothing on the error queue.\n\nOnly applications that use AES-SIV through the default provider and pass AAD\nin that order are exposed. The usual sequence, setting the tag and supplying\nAAD before the ciphertext, is unaffected, and OpenSSL's own TLS, QUIC and CMS\nimplementations do not use AES-SIV this way. Other AEAD ciphers either reject\nlate AAD or authenticate it.\n\nA signer that supplies AAD after the plaintext produces a tag covering only\nthe AAD sent before it, so an attacker can drop the later AAD and the message\nstill verifies. The severity is Low because the flaw depends on an unusual\ncall order chosen by the application.\n\nFIPS impact: no\nThe AES-SIV algorithms are not FIPS validated."
-              },
-              "properties": {
-                "precision": "very-high",
-                "security-severity": "0.0",
-                "tags": [
-                  "vulnerability",
-                  "security",
-                  "UNKNOWN"
                 ]
               }
             },
@@ -474,11 +474,11 @@
           ]
         },
         {
-          "ruleId": "CVE-2026-84785",
+          "ruleId": "CVE-2026-120666",
           "ruleIndex": 6,
           "level": "note",
           "message": {
-            "text": "Package: libcrypto3\nInstalled Version: 3.5.9-r1\nVulnerability CVE-2026-84785\nSeverity: LOW\nFixed Version: 3.5.10-r0\nLink: [CVE-2026-84785](https://avd.aquasec.com/nvd/cve-2026-84785)"
+            "text": "Package: libcrypto3\nInstalled Version: 3.5.9-r1\nVulnerability CVE-2026-120666\nSeverity: LOW\nFixed Version: 3.5.10-r0\nLink: [CVE-2026-120666](https://avd.aquasec.com/nvd/cve-2026-120666)"
           },
           "locations": [
             {
@@ -501,11 +501,11 @@
           ]
         },
         {
-          "ruleId": "CVE-2026-120666",
+          "ruleId": "CVE-2026-84785",
           "ruleIndex": 7,
           "level": "note",
           "message": {
-            "text": "Package: libcrypto3\nInstalled Version: 3.5.9-r1\nVulnerability CVE-2026-120666\nSeverity: UNKNOWN\nFixed Version: 3.5.10-r0\nLink: [CVE-2026-120666](https://avd.aquasec.com/nvd/cve-2026-120666)"
+            "text": "Package: libcrypto3\nInstalled Version: 3.5.9-r1\nVulnerability CVE-2026-84785\nSeverity: LOW\nFixed Version: 3.5.10-r0\nLink: [CVE-2026-84785](https://avd.aquasec.com/nvd/cve-2026-84785)"
           },
           "locations": [
             {
@@ -663,11 +663,11 @@
           ]
         },
         {
-          "ruleId": "CVE-2026-84785",
+          "ruleId": "CVE-2026-120666",
           "ruleIndex": 6,
           "level": "note",
           "message": {
-            "text": "Package: libssl3\nInstalled Version: 3.5.9-r1\nVulnerability CVE-2026-84785\nSeverity: LOW\nFixed Version: 3.5.10-r0\nLink: [CVE-2026-84785](https://avd.aquasec.com/nvd/cve-2026-84785)"
+            "text": "Package: libssl3\nInstalled Version: 3.5.9-r1\nVulnerability CVE-2026-120666\nSeverity: LOW\nFixed Version: 3.5.10-r0\nLink: [CVE-2026-120666](https://avd.aquasec.com/nvd/cve-2026-120666)"
           },
           "locations": [
             {
@@ -690,11 +690,11 @@
           ]
         },
         {
-          "ruleId": "CVE-2026-120666",
+          "ruleId": "CVE-2026-84785",
           "ruleIndex": 7,
           "level": "note",
           "message": {
-            "text": "Package: libssl3\nInstalled Version: 3.5.9-r1\nVulnerability CVE-2026-120666\nSeverity: UNKNOWN\nFixed Version: 3.5.10-r0\nLink: [CVE-2026-120666](https://avd.aquasec.com/nvd/cve-2026-120666)"
+            "text": "Package: libssl3\nInstalled Version: 3.5.9-r1\nVulnerability CVE-2026-84785\nSeverity: LOW\nFixed Version: 3.5.10-r0\nLink: [CVE-2026-84785](https://avd.aquasec.com/nvd/cve-2026-84785)"
           },
           "locations": [
             {

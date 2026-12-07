@@ -1,7 +1,7 @@
 # CBSL Secret Scan Report (Gitleaks)
 
 - **Control:** `CBSL-SEC-01` (CBSL 5.2, 5.5 - No hard-coded secrets in repository)
-- **Generated (UTC):** `2026-12-02T12:01:11Z`
+- **Generated (UTC):** `2026-12-07T02:00:36Z`
 - **Overall Status:** **FAIL** (`1` secret findings)
 
 | Rule ID | File | Line | Commit | Description |

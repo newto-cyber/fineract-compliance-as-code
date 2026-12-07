@@ -2,7 +2,7 @@
 
 - **Control:** `CBSL-VUL-01` (CBSL 5.8.1(ii)(c)-(d), 5.8.2)
 - **Targets Scanned:** `fineract-image`, `postgres-image`
-- **Generated (UTC):** `2026-12-02T12:02:03Z`
+- **Generated (UTC):** `2026-12-07T02:01:28Z`
 - **CI Gate Status (Critical/High):** **FINDINGS DETECTED (2 Critical, 47 High)**
 - **Severity Breakdown:** Total: 122 | Critical: 2 | High: 47 | Medium: 48 | Low: 25
 

@@ -1,7 +1,7 @@
 # CBSL IaC Policy Report (OPA/Conftest)
 
 - **Controls:** `CBSL-ENC-01`, `CBSL-ENC-02`, `CBSL-SEC-01`, `CBSL-INF-01..03`
-- **Generated (UTC):** `2026-12-02T12:01:07Z`
+- **Generated (UTC):** `2026-12-07T02:00:28Z`
 - **Overall Status:** **PASS** | Passed: 8 | Failed: 0 | Warnings: 2
 
 | Result | File | Message |

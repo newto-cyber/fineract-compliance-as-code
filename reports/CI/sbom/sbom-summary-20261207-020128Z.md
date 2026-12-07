@@ -2,7 +2,7 @@
 
 - **CBSL Alignment:** Section 4.3.4 & 5.8 (Information System & Dependency Inventory)
 - **Format:** CycloneDX 1.5 JSON
-- **Generated (UTC):** `2026-12-02T12:02:03Z`
+- **Generated (UTC):** `2026-12-07T02:01:28Z`
 
 | Target | Artifact | Total Components | Ecosystem Breakdown |
 |---|---|---|---|
